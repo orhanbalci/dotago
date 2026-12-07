@@ -1,6 +1,6 @@
 [package]
 name = "dotago"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 authors = ["orhanbalci@gmail.com <orhanbalci@gmail.com>"]
 description = "syntactic sugar for time calculations"

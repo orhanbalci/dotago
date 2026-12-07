@@ -42,7 +42,7 @@ use dotago::Dotago;
 ```rust
 use dotago::Dotago;
 1.second(); // 1000
-1.minute(); // 6000
+1.minute(); // 60000
 1.hour(); // 3600000
 ```
 

@@ -34,7 +34,7 @@
 //! ```rust
 //! use dotago::Dotago;
 //! 1.second(); // 1000
-//! 1.minute(); // 6000
+//! 1.minute(); // 60000
 //! 1.hour(); // 3600000
 //! ```
 //!
@@ -52,6 +52,19 @@ use chrono::Utc;
 use num_traits::cast::FromPrimitive;
 use num_traits::cast::ToPrimitive;
 use num_traits::NumOps;
+
+fn scale<T>(value: T, millis_per_unit: u32) -> T
+where
+    T: NumOps + FromPrimitive + ToPrimitive,
+{
+    const OVERFLOW: &str = "duration in milliseconds does not fit in the input type, use i64";
+    let fits = value
+        .to_f64()
+        .and_then(|v| T::from_f64(v * f64::from(millis_per_unit)))
+        .is_some();
+    assert!(fits, "{}", OVERFLOW);
+    value * T::from_u32(millis_per_unit).expect(OVERFLOW)
+}
 
 pub trait Dotago {
     fn second(self) -> Self;
@@ -74,43 +87,43 @@ where
     T: NumOps + FromPrimitive + ToPrimitive,
 {
     fn second(self) -> Self {
-        self * T::from_u32(1000).unwrap()
+        scale(self, 1000)
     }
 
     fn seconds(self) -> Self {
-        self * T::from_u32(1000).unwrap()
+        scale(self, 1000)
     }
 
     fn minute(self) -> Self {
-        self.seconds() * T::from_u32(60).unwrap()
+        scale(self, 60000)
     }
 
     fn minutes(self) -> Self {
-        self.seconds() * T::from_u32(60).unwrap()
+        scale(self, 60000)
     }
 
     fn hour(self) -> Self {
-        self.minutes() * T::from_u32(60).unwrap()
+        scale(self, 3600000)
     }
 
     fn hours(self) -> Self {
-        self.minutes() * T::from_u32(60).unwrap()
+        scale(self, 3600000)
     }
 
     fn day(self) -> Self {
-        self.hours() * T::from_u32(24).unwrap()
+        scale(self, 86400000)
     }
 
     fn days(self) -> Self {
-        self.hours() * T::from_u32(24).unwrap()
+        scale(self, 86400000)
     }
 
     fn week(self) -> Self {
-        self.days() * T::from_u32(7).unwrap()
+        scale(self, 604800000)
     }
 
     fn weeks(self) -> Self {
-        self.days() * T::from_u32(7).unwrap()
+        scale(self, 604800000)
     }
 
     fn ago(&self) -> i64 {
@@ -189,6 +202,18 @@ mod tests {
     #[test]
     fn weeks() {
         assert_eq!(2.weeks(), 1000 * 60 * 60 * 24 * 7 * 2);
+    }
+
+    #[test]
+    #[should_panic(expected = "does not fit in the input type")]
+    fn panics_instead_of_wrapping() {
+        std::hint::black_box(25_i32).days();
+    }
+
+    #[test]
+    fn largest_values_that_fit() {
+        assert_eq!(24.days(), 2_073_600_000);
+        assert_eq!(25_i64.days(), 2_160_000_000);
     }
 
     #[test]
